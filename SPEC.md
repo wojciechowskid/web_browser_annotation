@@ -77,17 +77,21 @@ backend/
   db.py              - SQLAlchemy engine, session, Base
   models.py          - SQLAlchemy ORM models (Task, Annotation)
   schemas.py         - Pydantic request/response schemas
+  settings.py        - App settings (viewport size, paths)
   repositories/
     tasks.py         - TaskRepository (CRUD for tasks table)
     annotations.py   - AnnotationRepository (CRUD for annotations table)
   services/
-    tasks.py         - TaskService (task lifecycle logic)
-    annotations.py   - AnnotationService (annotation + scroll logic)
+    common.py        - Shared helpers (get_task_or_404)
+    tasks.py         - Task lifecycle logic (pure functions)
+    annotations.py   - Annotation + scroll logic (pure functions)
+    screenshots.py   - Screenshot status logic (pure functions)
   routes/
     tasks.py         - Task routes
     annotations.py   - Annotation routes
     screenshots.py   - Screenshot routes
-  screenshot.py      - Playwright screenshot utility
+  infra/
+    screenshots.py   - Playwright screenshot utility (cookie handling, lazy loading, capture)
 ```
 
 ### Dependency Injection
@@ -96,20 +100,43 @@ backend/
 
 ## Frontend (Svelte)
 
+### Structure
+```
+frontend/src/
+  main.js              - App entry point
+  app.css              - Global styles
+  App.svelte           - Root component, simple router (list vs detail)
+  lib/
+    api.js             - API client (fetch wrapper)
+    utils.js           - Status label/class helpers
+    drawing.js         - Annotation drawing helpers (coordinate conversion, rect normalization, colors)
+    TaskList.svelte    - Task list page with create/delete
+    TaskDetail.svelte  - Orchestrator: loads task, manages polling, routes events between children
+    StartForm.svelte   - "New task" start form (website, prompt, plan)
+    ScreenshotViewer.svelte - Screenshot display, scroll offset scaling, rectangle drawing, annotation overlays
+    ControlPanel.svelte     - Sidebar: task info, URL input, action buttons, annotations list
+    ExplanationModal.svelte - Modal for annotation explanation text input
+```
+
 ### Pages
 1. **Task List** (`/`) - shows all tasks with status, start/delete buttons
 2. **Task Detail** (`/task/{id}`) - annotation workspace
 
 ### Task Detail Layout
-- Left 2/3: Screenshot viewer with annotation overlays
-- Right 1/3: Control panel
+- Left 2/3: Screenshot viewer (ScreenshotViewer) with annotation overlays
+- Right 1/3: Control panel (ControlPanel)
   - Task info (website, prompt, plan)
   - URL input + Download button (once per task)
   - Action buttons: Click, Scroll Up, Scroll Down
   - Scroll buttons disabled at top/bottom boundaries
   - Annotation list (step number, action type, explanation)
   - Complete button
-- Modal for explanation input after each action
+- Modal (ExplanationModal) for explanation input after each action
+
+### Screenshot Display
+- The screenshot image is CSS-scaled to fit the panel width (`width: 100%`)
+- A `displayScale` factor (`clientWidth / naturalWidth`) scales the container height and scroll `translateY` to match
+- Scale updates on image load and window resize
 
 ## Tech Stack
 - Backend: Python 3.12+, FastAPI, uvicorn, playwright, SQLAlchemy (async)
