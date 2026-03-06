@@ -50,13 +50,15 @@
             {/if}
           </td>
           <td><span class="status {statusClass(task.status)}">{statusLabel(task.status)}</span></td>
-          <td class="actions">
-            {#if task.status === 'new'}
-              <button class="btn-start" on:click={() => onNavigate(task.id)}>Start</button>
-            {/if}
-            {#if task.status !== 'completed'}
-              <button class="btn-delete" on:click={() => deleteTask(task.id)}>Delete</button>
-            {/if}
+          <td>
+            <div class="actions">
+              {#if task.status === 'new'}
+                <button class="btn-start" on:click={() => onNavigate(task.id)}>Start</button>
+              {/if}
+              {#if task.status !== 'completed'}
+                <button class="btn-delete" on:click={() => deleteTask(task.id)}>Delete</button>
+              {/if}
+            </div>
           </td>
         </tr>
       {/each}

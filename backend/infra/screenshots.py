@@ -37,7 +37,10 @@ async def _handle_cookies(page: Page):
 
 
 async def _wait_for_content(page: Page):
-    await page.wait_for_load_state("networkidle", timeout=15000)
+    try:
+        await page.wait_for_load_state("networkidle", timeout=15000)
+    except Exception:
+        pass
     await asyncio.sleep(2)
 
 
