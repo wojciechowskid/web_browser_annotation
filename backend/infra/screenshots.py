@@ -2,6 +2,7 @@ import os
 import asyncio
 from playwright.async_api import async_playwright, Page
 
+from ..db import async_session
 from ..repositories.tasks import TaskRepository
 from ..services import screenshots as screenshot_service
 from ..settings import settings
@@ -75,11 +76,13 @@ async def take_screenshot(url: str, filename: str) -> int:
     return dimensions["height"]
 
 
-async def do_screenshot(repo: TaskRepository, task_id: str, url: str):
+async def do_screenshot(task_id: str, url: str):
     filename = f"{task_id}.png"
 
-    try:
-        height = await take_screenshot(url, filename)
-        await screenshot_service.finish_screenshot(repo, task_id, filename, height)
-    except Exception:
-        await screenshot_service.fail_screenshot(repo, task_id)
+    async with async_session() as session:
+        repo = TaskRepository(session)
+        try:
+            height = await take_screenshot(url, filename)
+            await screenshot_service.finish_screenshot(repo, task_id, filename, height)
+        except Exception:
+            await screenshot_service.fail_screenshot(repo, task_id)

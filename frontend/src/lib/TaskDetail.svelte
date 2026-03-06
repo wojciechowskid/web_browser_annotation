@@ -25,8 +25,14 @@
   let prompt = '';
   let plan = '';
 
-  onMount(loadTask);
-  onDestroy(() => { if (pollInterval) clearInterval(pollInterval); });
+  onMount(() => {
+    loadTask();
+    window.addEventListener('resize', updateScale);
+  });
+  onDestroy(() => {
+    if (pollInterval) clearInterval(pollInterval);
+    window.removeEventListener('resize', updateScale);
+  });
 
   async function loadTask() {
     task = await api.getTask(taskId);
@@ -138,6 +144,12 @@
   function pctX(x) { return imgEl ? (x / imgEl.naturalWidth) * 100 : 0; }
   function pctY(y) { return imgEl ? (y / imgEl.naturalHeight) * 100 : 0; }
 
+  // Scale factor: displayed image width vs original viewport width
+  let displayScale = 1;
+  function updateScale() {
+    if (imgEl) displayScale = imgEl.clientWidth / imgEl.naturalWidth;
+  }
+
   $: canScrollUp = task && task.scroll_position > 0;
   $: canScrollDown = task && task.screenshot_height && task.scroll_position < (task.screenshot_height - task.viewport_height);
   $: isEditable = task && task.status === 'in_progress';
@@ -162,11 +174,11 @@
   <div class="detail-layout">
     <div class="screenshot-panel">
       {#if screenshotReady}
-        <div class="screenshot-container" style="height: {task.viewport_height}px; overflow: hidden;">
+        <div class="screenshot-container" style="height: {task.viewport_height * displayScale}px; overflow: hidden;">
           <!-- svelte-ignore a11y_no_static_element_interactions -->
           <div
             class="screenshot-inner"
-            style="position: relative; transform: translateY(-{task.scroll_position}px);"
+            style="position: relative; transform: translateY(-{task.scroll_position * displayScale}px);"
             on:mousedown={handleMouseDown}
             on:mousemove={handleMouseMove}
             on:mouseup={handleMouseUp}
@@ -178,6 +190,7 @@
               alt="Screenshot"
               class:click-mode={clickMode}
               draggable="false"
+              on:load={updateScale}
             />
             {#each clickAnnotations as ann}
               <div

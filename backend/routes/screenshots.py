@@ -1,7 +1,7 @@
 from fastapi import APIRouter, BackgroundTasks, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..db import get_session, async_session
+from ..db import get_session
 from ..infra.screenshots import do_screenshot
 from ..repositories.tasks import TaskRepository
 from ..schemas import ScreenshotRequest, StatusResponse, ScreenshotStatusResponse
@@ -23,7 +23,7 @@ async def request_screenshot(
 ):
     await screenshot_service.request_screenshot(repo, task_id, data.url)
 
-    background_tasks.add_task(do_screenshot, repo, task_id, data.url)
+    background_tasks.add_task(do_screenshot, task_id, data.url)
 
     return {"status": "processing"}
 
