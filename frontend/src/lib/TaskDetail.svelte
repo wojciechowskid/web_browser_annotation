@@ -1,5 +1,6 @@
 <script>
   import { api } from './api.js';
+  import { statusLabel } from './utils.js';
   import { onMount, onDestroy } from 'svelte';
   import ExplanationModal from './ExplanationModal.svelte';
 
@@ -56,9 +57,11 @@
     }, 1000);
   }
 
+  const ANNOTATION_COLORS = ['#e53935','#8e24aa','#1e88e5','#00897b','#f4511e','#6d4c41','#3949ab','#00acc1','#7cb342','#c0ca33'];
+  const MIN_RECT_SIZE = 5;
+
   function randomColor() {
-    const colors = ['#e53935','#8e24aa','#1e88e5','#00897b','#f4511e','#6d4c41','#3949ab','#00acc1','#7cb342','#c0ca33'];
-    return colors[Math.floor(Math.random() * colors.length)];
+    return ANNOTATION_COLORS[Math.floor(Math.random() * ANNOTATION_COLORS.length)];
   }
 
   function toImageCoords(e) {
@@ -68,6 +71,15 @@
     return {
       x: Math.round((e.clientX - rect.left) * scaleX),
       y: Math.round((e.clientY - rect.top) * scaleY),
+    };
+  }
+
+  function normalizeRect(a, b) {
+    return {
+      x: Math.min(a.x, b.x),
+      y: Math.min(a.y, b.y),
+      w: Math.abs(b.x - a.x),
+      h: Math.abs(b.y - a.y),
     };
   }
 
@@ -90,21 +102,12 @@
     e.preventDefault();
     drawing = false;
     const end = toImageCoords(e);
-    const x = Math.min(drawStart.x, end.x);
-    const y = Math.min(drawStart.y, end.y);
-    const w = Math.abs(end.x - drawStart.x);
-    const h = Math.abs(end.y - drawStart.y);
-    // Minimum size to avoid accidental tiny rectangles
-    if (w < 5 && h < 5) {
-      drawStart = null;
-      drawCurrent = null;
-      return;
-    }
-    const color = randomColor();
-    pendingAction = { action_type: 'click', x, y, width: w, height: h, color };
-    clickMode = false;
+    const { x, y, w, h } = normalizeRect(drawStart, end);
     drawStart = null;
     drawCurrent = null;
+    if (w < MIN_RECT_SIZE && h < MIN_RECT_SIZE) return;
+    pendingAction = { action_type: 'click', x, y, width: w, height: h, color: randomColor() };
+    clickMode = false;
     showModal = true;
   }
 
@@ -141,13 +144,7 @@
   $: screenshotReady = task && task.screenshot_status === 'ready';
   $: clickAnnotations = task?.annotations?.filter(a => a.action_type === 'click') || [];
 
-  // Live drawing rect in image coords
-  $: drawRect = (drawing && drawStart && drawCurrent) ? {
-    x: Math.min(drawStart.x, drawCurrent.x),
-    y: Math.min(drawStart.y, drawCurrent.y),
-    w: Math.abs(drawCurrent.x - drawStart.x),
-    h: Math.abs(drawCurrent.y - drawStart.y),
-  } : null;
+  $: drawRect = (drawing && drawStart && drawCurrent) ? normalizeRect(drawStart, drawCurrent) : null;
 </script>
 
 {#if !task}
@@ -211,7 +208,7 @@
     <div class="control-panel">
       <button class="back-btn" on:click={onBack}>Back to List</button>
       <h2>{task.name}</h2>
-      <div class="status-badge {task.status}">{task.status === 'in_progress' ? 'In Progress' : 'Completed'}</div>
+      <div class="status-badge {task.status}">{statusLabel(task.status)}</div>
 
       <div class="info-section">
         <div><strong>Website:</strong> {task.website}</div>

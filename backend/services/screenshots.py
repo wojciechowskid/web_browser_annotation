@@ -2,13 +2,12 @@ from fastapi import HTTPException
 
 from ..models import Task
 from ..repositories.tasks import TaskRepository
+from .common import get_task_or_404
 
 
 async def request_screenshot(repo: TaskRepository, task_id: str, url: str) -> Task:
-    task = await repo.get_by_id(task_id)
+    task = await get_task_or_404(repo, task_id)
 
-    if not task:
-        raise HTTPException(404, "Task not found")
     if task.status != "in_progress":
         raise HTTPException(400, "Task must be in progress")
     if task.screenshot_status == "ready":
@@ -37,9 +36,6 @@ async def fail_screenshot(repo: TaskRepository, task_id: str) -> None:
 
 
 async def get_screenshot_status(repo: TaskRepository, task_id: str) -> dict:
-    task = await repo.get_by_id(task_id)
-
-    if not task:
-        raise HTTPException(404, "Task not found")
+    task = await get_task_or_404(repo, task_id)
 
     return {"status": task.screenshot_status, "path": task.screenshot_path}

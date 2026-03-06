@@ -1,22 +1,22 @@
 from fastapi import HTTPException
 
-from ..models import Annotation, Task
+from ..models import Annotation
 from ..repositories.tasks import TaskRepository
 from ..repositories.annotations import AnnotationRepository
 from ..schemas import AnnotationCreate
+from .common import get_task_or_404
 
 
-async def _update_scroll_position(task_repo: TaskRepository, task: Task, direction: str):
-    scroll_amount = task.viewport_height // 2
-    new_pos = task.scroll_position
+def _compute_scroll_position(
+    current: int, viewport_height: int, screenshot_height: int | None, direction: str,
+) -> int:
+    scroll_amount = viewport_height // 2
 
     if direction == "scroll_down":
-        max_scroll = max(0, (task.screenshot_height or 0) - task.viewport_height)
-        new_pos = min(new_pos + scroll_amount, max_scroll)
-    else:
-        new_pos = max(new_pos - scroll_amount, 0)
+        max_scroll = max(0, (screenshot_height or 0) - viewport_height)
+        return min(current + scroll_amount, max_scroll)
 
-    await task_repo.update(task, scroll_position=new_pos)
+    return max(current - scroll_amount, 0)
 
 
 async def add_annotation(
@@ -25,9 +25,7 @@ async def add_annotation(
     task_id: str,
     data: AnnotationCreate,
 ) -> Annotation:
-    task = await task_repo.get_by_id(task_id)
-    if not task:
-        raise HTTPException(404, "Task not found")
+    task = await get_task_or_404(task_repo, task_id)
     if task.status != "in_progress":
         raise HTTPException(400, "Task must be in progress")
 
@@ -46,7 +44,10 @@ async def add_annotation(
     )
 
     if data.action_type in ("scroll_up", "scroll_down"):
-        await _update_scroll_position(task_repo, task, data.action_type)
+        new_pos = _compute_scroll_position(
+            task.scroll_position, task.viewport_height, task.screenshot_height, data.action_type,
+        )
+        await task_repo.update(task, scroll_position=new_pos)
 
     await ann_repo.commit()
     return annotation

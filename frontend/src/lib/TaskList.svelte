@@ -1,5 +1,6 @@
 <script>
   import { api } from './api.js';
+  import { statusLabel, statusClass } from './utils.js';
   import { onMount } from 'svelte';
 
   export let onNavigate;
@@ -23,14 +24,6 @@
   async function deleteTask(id) {
     await api.deleteTask(id);
     await loadTasks();
-  }
-
-  function statusLabel(s) {
-    return { new: 'New', in_progress: 'In Progress', completed: 'Completed' }[s] || s;
-  }
-
-  function statusClass(s) {
-    return { new: 'status-new', in_progress: 'status-progress', completed: 'status-done' }[s] || '';
   }
 </script>
 
